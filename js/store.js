@@ -218,6 +218,104 @@ var SEED_TABLES = [
   { id: 't7', name: 'Family Hall A', seats: 10 }, { id: 't8', name: 'Family Hall B', seats: 8 }
 ];
 
+/* ================= Stock room ================= */
+
+/* costPerUnit is what the kitchen pays the supplier; onHand/lowAt are
+   in the ingredient's unit. Four items start below their reorder
+   level, so the stock page opens with a real to-order list. */
+var SEED_SUPPLIERS = [
+  { id: 'sup1', name: 'Al-Madina Meat House', phone: '0300 1112233', supplies: 'Chicken, mutton' },
+  { id: 'sup2', name: 'Punjab Grain Merchants', phone: '0301 4455667', supplies: 'Rice, flour, pulses, oil' },
+  { id: 'sup3', name: 'FreshDairy & Beverages', phone: '0322 7788990', supplies: 'Milk, soft drinks, water' }
+];
+
+var SEED_INGREDIENTS = [
+  { id: 'ing1', name: 'Chicken (whole)', unit: 'kg', onHand: 18, lowAt: 20, costPerUnit: 620, supplierId: 'sup1' },
+  { id: 'ing2', name: 'Mutton', unit: 'kg', onHand: 6, lowAt: 8, costPerUnit: 2400, supplierId: 'sup1' },
+  { id: 'ing3', name: 'Basmati rice', unit: 'kg', onHand: 42, lowAt: 25, costPerUnit: 420, supplierId: 'sup2' },
+  { id: 'ing4', name: 'Wheat flour (atta)', unit: 'kg', onHand: 30, lowAt: 20, costPerUnit: 180, supplierId: 'sup2' },
+  { id: 'ing5', name: 'Cooking oil', unit: 'L', onHand: 9, lowAt: 10, costPerUnit: 650, supplierId: 'sup2' },
+  { id: 'ing6', name: 'Desi ghee', unit: 'kg', onHand: 4, lowAt: 5, costPerUnit: 1450, supplierId: 'sup2' },
+  { id: 'ing7', name: 'Onions', unit: 'kg', onHand: 25, lowAt: 15, costPerUnit: 120, supplierId: 'sup2' },
+  { id: 'ing8', name: 'Tomatoes', unit: 'kg', onHand: 12, lowAt: 10, costPerUnit: 160, supplierId: 'sup2' },
+  { id: 'ing9', name: 'Milk', unit: 'L', onHand: 14, lowAt: 10, costPerUnit: 260, supplierId: 'sup3' },
+  { id: 'ing10', name: 'Soft drink cans', unit: 'pcs', onHand: 96, lowAt: 48, costPerUnit: 95, supplierId: 'sup3' },
+  { id: 'ing11', name: 'Mineral water (1.5L)', unit: 'pcs', onHand: 60, lowAt: 36, costPerUnit: 110, supplierId: 'sup3' },
+  { id: 'ing12', name: 'Green chillies', unit: 'kg', onHand: 3, lowAt: 2, costPerUnit: 300, supplierId: 'sup2' }
+];
+
+function ingredientById(state, id) { return (state.ingredients || []).find(function (g) { return g.id === id; }); }
+function supplierById(state, id) { return (state.suppliers || []).find(function (s) { return s.id === id; }); }
+
+/* Items at or below their reorder level, most urgent first
+   (lowest on-hand as a share of the reorder level). */
+function lowStockItems(state) {
+  return (state.ingredients || []).filter(function (g) { return g.onHand <= g.lowAt; })
+    .sort(function (a, b) { return (a.onHand / a.lowAt) - (b.onHand / b.lowAt); });
+}
+
+function stockValue(state) {
+  return (state.ingredients || []).reduce(function (s, g) { return s + g.onHand * g.costPerUnit; }, 0);
+}
+
+function newPurchaseOrderRef(existing) {
+  var ref;
+  do { ref = 'PO-' + Math.floor(1000 + Math.random() * 9000); }
+  while (existing.some(function (p) { return p.ref === ref; }));
+  return ref;
+}
+
+function purchaseOrderTotal(state, lines) {
+  return (lines || []).reduce(function (s, l) {
+    var g = ingredientById(state, l.ingredientId);
+    return s + (g ? g.costPerUnit * l.qty : 0);
+  }, 0);
+}
+
+/* lines: [{ ingredientId, qty }] — only positive quantities count.
+   Returns the order, or null when nothing valid was ordered. */
+function newPurchaseOrder(state, supplierId, lines) {
+  if (!supplierById(state, supplierId)) return null;
+  var clean = (lines || []).filter(function (l) {
+    return l.qty > 0 && ingredientById(state, l.ingredientId);
+  }).map(function (l) { return { ingredientId: l.ingredientId, qty: l.qty }; });
+  if (!clean.length) return null;
+  if (!Array.isArray(state.purchaseOrders)) state.purchaseOrders = [];
+  var po = {
+    id: 'po' + Date.now().toString(36),
+    ref: newPurchaseOrderRef(state.purchaseOrders),
+    supplierId: supplierId, lines: clean,
+    total: purchaseOrderTotal(state, clean),
+    status: 'ordered', orderedAt: new Date().toISOString(), receivedAt: null
+  };
+  state.purchaseOrders.push(po);
+  return po;
+}
+
+/* Receiving an order adds its quantities to the shelves. Returns
+   false when the order is unknown or already received, so a double
+   tap can never double the stock. */
+function receivePurchaseOrder(state, poId) {
+  var po = (state.purchaseOrders || []).find(function (p) { return p.id === poId; });
+  if (!po || po.status === 'received') return false;
+  po.lines.forEach(function (l) {
+    var g = ingredientById(state, l.ingredientId);
+    if (g) g.onHand += l.qty;
+  });
+  po.status = 'received';
+  po.receivedAt = new Date().toISOString();
+  return true;
+}
+
+/* Manual shelf count after a stock-take; clamps at zero. Returns the
+   new on-hand, or null for an unknown ingredient. */
+function setStockCount(state, ingredientId, count) {
+  var g = ingredientById(state, ingredientId);
+  if (!g) return null;
+  g.onHand = Math.max(0, Math.floor(Number(count) || 0));
+  return g.onHand;
+}
+
 /* ================= State ================= */
 
 var STORE_KEY = 'copper-kitchen-v1';
@@ -237,7 +335,10 @@ function seedState() {
       { id: 'sh1', staffId: 'st1', date: todayStr(), start: '10:00', end: '18:00' },
       { id: 'sh2', staffId: 'st3', date: todayStr(), start: '12:00', end: '22:00' },
       { id: 'sh3', staffId: 'st2', date: addDaysStr(todayStr(), 1), start: '10:00', end: '18:00' }
-    ]
+    ],
+    ingredients: JSON.parse(JSON.stringify(SEED_INGREDIENTS)),
+    suppliers: JSON.parse(JSON.stringify(SEED_SUPPLIERS)),
+    purchaseOrders: [] // { id, ref, supplierId, lines, total, status, orderedAt, receivedAt }
   };
 }
 
@@ -255,6 +356,9 @@ function loadState() {
         if (!Array.isArray(s.onlineOrders)) s.onlineOrders = [];
         if (!Array.isArray(s.staff)) s.staff = JSON.parse(JSON.stringify(SEED_STAFF));
         if (!Array.isArray(s.shifts)) s.shifts = [];
+        if (!Array.isArray(s.ingredients)) s.ingredients = JSON.parse(JSON.stringify(SEED_INGREDIENTS));
+        if (!Array.isArray(s.suppliers)) s.suppliers = JSON.parse(JSON.stringify(SEED_SUPPLIERS));
+        if (!Array.isArray(s.purchaseOrders)) s.purchaseOrders = [];
         return s;
       }
     }
@@ -351,6 +455,12 @@ if (typeof module !== 'undefined' && module.exports) {
     tableStatus: tableStatus, ticketFor: ticketFor, openTicket: openTicket,
     setTicketStatus: setTicketStatus, clearTicket: clearTicket,
     newOrderRef: newOrderRef, priceOrderLines: priceOrderLines,
-    onlineOrderTotal: onlineOrderTotal
+    onlineOrderTotal: onlineOrderTotal,
+    SEED_INGREDIENTS: SEED_INGREDIENTS, SEED_SUPPLIERS: SEED_SUPPLIERS,
+    ingredientById: ingredientById, supplierById: supplierById,
+    lowStockItems: lowStockItems, stockValue: stockValue,
+    newPurchaseOrderRef: newPurchaseOrderRef, purchaseOrderTotal: purchaseOrderTotal,
+    newPurchaseOrder: newPurchaseOrder, receivePurchaseOrder: receivePurchaseOrder,
+    setStockCount: setStockCount
   };
 }

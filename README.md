@@ -74,6 +74,10 @@ together.
 - **Kitchen link** — adding a dish opens a kitchen ticket; the chef works
   it new → preparing → ready; the waiter's table lights up green, they
   mark it served, and closing the bill clears the ticket.
+- **Stock room** (`stock.html`, manager) — 12 ingredients with on-hand
+  counts and reorder levels, a running-low list, stock value in Rs, manual
+  shelf counts after a stock-take, and supplier purchase orders (place an
+  order, receive it and the shelves update; receiving twice is impossible).
 - **Billing, done right** — discount applied **before** the 5% tax,
   clamped and rounded; bills keep priced snapshots so menu edits never
   rewrite history.
@@ -97,7 +101,8 @@ node --test test/logic.test.js
 22 tests cover the pure logic in `js/store.js`: billing maths, discount
 clamping, day filtering, popularity aggregation, the kitchen ticket
 lifecycle, and the staff rota (shift length, overlap checks, day lists
-and weekly hours).
+and weekly hours). 9 more cover the stock room: low-stock order, stock
+value, purchase-order totals, receiving once only, and shelf counts.
 
 ## Media
 

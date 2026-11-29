@@ -17,6 +17,8 @@ orders.html           Tables & orders            │ manager role
 bookings.html         Reservation inbox          │
 menu-editor.html      Menu management            │
 sales.html            Sales history + CSV        │
+reports.html          14-day revenue reports     │
+stock.html            Stock room + supplier orders│
 shifts.html           Staff rota                 ┘
 chef.html             Kitchen display system (KDS)
 waiter.html           Waiter floor system
@@ -44,6 +46,9 @@ One module owns all state. Pages never touch `localStorage` directly.
   - `kitchen` — `tableId -> { status, placedAt, byName }` (see below)
   - `staff[]` — the rota team `{ id, name, role }` (waiters, chefs, cashier)
   - `shifts[]` — rota entries `{ id, staffId, date, start, end }`
+  - `ingredients[]` — stock `{ id, name, unit, onHand, lowAt, costPerUnit, supplierId }`
+  - `suppliers[]` — `{ id, name, phone, supplies }`
+  - `purchaseOrders[]` — `{ id, ref, supplierId, lines, total, status, orderedAt, receivedAt }`
 - **Billing rules (unit-tested):** discount is applied **before** the 5%
   tax; percentages are clamped to 0–100; money is rounded to whole rupees.
   Bills store priced line snapshots, so later menu edits never rewrite
@@ -54,6 +59,14 @@ One module owns all state. Pages never touch `localStorage` directly.
   back-to-back shifts are allowed; weekly hours run Monday to Sunday
   and are shown to one decimal place. The dashboard lists today's
   shifts from the same store, so a rota change shows there at once.
+
+- **Stock rules (unit-tested):** an ingredient is low when its on-hand
+  count is at or below its reorder level, and the low list is ordered
+  by urgency (lowest share of the reorder level first). A purchase
+  order is priced off the shelf cost at order time and totals only
+  valid lines. Receiving an order adds its quantities to the shelves
+  exactly once — a second receive is a no-op. Shelf counts are set by
+  hand after a stock-take and clamp at zero.
 
 ## Roles & sessions (`js/auth.js`, `login.html`)
 

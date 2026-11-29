@@ -4,7 +4,10 @@ const { TAX_RATE, computeBill, orderSubtotal, lineTotal, popularItems, billsOn, 
   seedState, ticketFor, openTicket, setTicketStatus, clearTicket,
   newOrderRef, onlineOrderTotal, priceOrderLines,
   revenueByDay, revenueByCategory, averageOrderValue,
-  shiftMinutes, hasShiftConflict, shiftsOn, weekStartStr, staffWeekHours } = require('../js/store.js');
+  shiftMinutes, hasShiftConflict, shiftsOn, weekStartStr, staffWeekHours,
+  SEED_INGREDIENTS, SEED_SUPPLIERS, ingredientById, supplierById,
+  lowStockItems, stockValue, newPurchaseOrderRef, purchaseOrderTotal,
+  newPurchaseOrder, receivePurchaseOrder, setStockCount } = require('../js/store.js');
 
 test('lineTotal multiplies price by quantity', () => {
   assert.equal(lineTotal({ price: 350, qty: 3 }), 1050);
@@ -207,4 +210,81 @@ test('staffWeekHours sums Monday to Sunday, weekStartStr finds the Monday', () =
   assert.equal(staffWeekHours(shifts, 'st1', '2026-11-23'), 18);
   assert.equal(staffWeekHours(shifts, 'st2', '2026-11-23'), 8);
   assert.equal(staffWeekHours([], 'st1', '2026-11-23'), 0);
+});
+
+test('seed stock starts with four items below reorder level', () => {
+  const st = seedState();
+  const low = lowStockItems(st);
+  assert.equal(low.length, 4);
+  assert.deepEqual(low.map((g) => g.id), ['ing2', 'ing6', 'ing1', 'ing5']);
+});
+
+test('lowStockItems is empty when everything is above its level', () => {
+  const st = seedState();
+  st.ingredients.forEach((g) => { g.onHand = g.lowAt + 10; });
+  assert.equal(lowStockItems(st).length, 0);
+});
+
+test('stockValue sums on-hand times cost', () => {
+  const st = { ingredients: [
+    { id: 'a', onHand: 10, costPerUnit: 100 },
+    { id: 'b', onHand: 2, costPerUnit: 250 },
+  ] };
+  assert.equal(stockValue(st), 1500);
+  assert.equal(stockValue({ ingredients: [] }), 0);
+});
+
+test('purchaseOrderTotal prices lines off the shelf cost', () => {
+  const st = seedState();
+  assert.equal(purchaseOrderTotal(st, [
+    { ingredientId: 'ing1', qty: 10 }, { ingredientId: 'ing3', qty: 5 },
+  ]), 10 * 620 + 5 * 420);
+  assert.equal(purchaseOrderTotal(st, [{ ingredientId: 'nope', qty: 3 }]), 0);
+});
+
+test('newPurchaseOrderRef is PO-#### and unique', () => {
+  const refs = new Set();
+  for (let i = 0; i < 50; i++) refs.add(newPurchaseOrderRef([...refs].map((r) => ({ ref: r }))));
+  assert.equal(refs.size, 50);
+  refs.forEach((r) => assert.match(r, /^PO-\d{4}$/));
+});
+
+test('newPurchaseOrder rejects an unknown supplier or empty lines', () => {
+  const st = seedState();
+  assert.equal(newPurchaseOrder(st, 'nope', [{ ingredientId: 'ing1', qty: 5 }]), null);
+  assert.equal(newPurchaseOrder(st, 'sup1', []), null);
+  assert.equal(newPurchaseOrder(st, 'sup1', [{ ingredientId: 'ing1', qty: 0 }]), null);
+  assert.equal(st.purchaseOrders.length, 0);
+});
+
+test('newPurchaseOrder totals and stores the order', () => {
+  const st = seedState();
+  const po = newPurchaseOrder(st, 'sup1', [
+    { ingredientId: 'ing1', qty: 10 }, { ingredientId: 'ing2', qty: 2 },
+  ]);
+  assert.equal(po.status, 'ordered');
+  assert.equal(po.total, 10 * 620 + 2 * 2400);
+  assert.equal(po.receivedAt, null);
+  assert.equal(st.purchaseOrders.length, 1);
+});
+
+test('receivePurchaseOrder adds stock once and never twice', () => {
+  const st = seedState();
+  const before = ingredientById(st, 'ing1').onHand;
+  const po = newPurchaseOrder(st, 'sup1', [{ ingredientId: 'ing1', qty: 10 }]);
+  assert.equal(receivePurchaseOrder(st, po.id), true);
+  assert.equal(ingredientById(st, 'ing1').onHand, before + 10);
+  assert.equal(po.status, 'received');
+  assert.ok(po.receivedAt);
+  assert.equal(receivePurchaseOrder(st, po.id), false);
+  assert.equal(ingredientById(st, 'ing1').onHand, before + 10);
+  assert.equal(receivePurchaseOrder(st, 'missing'), false);
+});
+
+test('setStockCount sets the shelf count and clamps at zero', () => {
+  const st = seedState();
+  assert.equal(setStockCount(st, 'ing1', 25), 25);
+  assert.equal(setStockCount(st, 'ing1', -4), 0);
+  assert.equal(setStockCount(st, 'ing1', 3.7), 3);
+  assert.equal(setStockCount(st, 'nope', 5), null);
 });

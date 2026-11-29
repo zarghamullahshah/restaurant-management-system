@@ -7,6 +7,13 @@ versions are dated while the project is pre-1.0.
 ## [Unreleased]
 
 ### Added
+- Stock room (`stock.html`): 12 seeded ingredients with on-hand counts,
+  reorder levels and supplier costs, a running-low list ordered by
+  urgency, total stock value, manual shelf counts, and supplier purchase
+  orders — place an order against a supplier, receive it and the shelves
+  update (receiving twice is blocked). New pure stock functions in the
+  store (`lowStockItems`, `stockValue`, `newPurchaseOrder`,
+  `receivePurchaseOrder`, `setStockCount`), covered by 9 new tests.
 - Staff rota (`shifts.html`): six named staff (waiters, chefs, cashier),
   assign/remove shifts per day with overlap checks, day totals, staff
   with no shift that day, and weekly hours per person (Monday–Sunday).
