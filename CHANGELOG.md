@@ -7,6 +7,7 @@ versions are dated while the project is pre-1.0.
 ## [Unreleased]
 
 ### Added
+- Dish costing (`costing.html`): every dish priced from its recipe — ingredient quantities per serving at today's supplier costs — with cost, menu price, margin in rupees and percent, a watch list for dishes under 30% margin (Mutton Pulao earns 2% at current prices), and a recipe editor so the manager can rework a dish. New pure costing functions in the store (`dishCost`, `dishMargin`, `costingReport`, `thinMarginDishes`, `setRecipe`), covered by 7 new tests.
 - Stock room (`stock.html`): 12 seeded ingredients with on-hand counts,
   reorder levels and supplier costs, a running-low list ordered by
   urgency, total stock value, manual shelf counts, and supplier purchase

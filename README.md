@@ -19,7 +19,7 @@ the second it is placed.
 
 | Role    | PIN  | Workspace      | What it does                                                       |
 | ------- | ---- | -------------- | ------------------------------------------------------------------ |
-| Manager | 1234 | `manager.html` | Dashboard, tables & orders, bookings inbox, menu editor, sales, reports |
+| Manager | 1234 | `manager.html` | Dashboard, tables & orders, bookings inbox, menu editor, sales, reports, stock room, dish costing |
 | Chef    | 2345 | `chef.html`    | Kitchen display: live tickets — new → preparing → ready            |
 | Waiter  | 3456 | `waiter.html`  | Floor system: tables, order-taking, ready alerts, mark served      |
 
@@ -40,6 +40,9 @@ production system.
 ├── bookings.html         Reservation inbox (manager)
 ├── menu-editor.html      Menu management (manager)
 ├── sales.html            Sales history + CSV export (manager)
+├── reports.html          14-day revenue reports (manager)
+├── stock.html            Stock room + supplier orders (manager)
+├── costing.html          Dish costing: recipes, margins, watch list (manager)
 ├── shifts.html           Staff rota: assign shifts, week hours (manager)
 ├── chef.html             Kitchen display system
 ├── waiter.html           Waiter floor system
@@ -78,6 +81,7 @@ together.
   counts and reorder levels, a running-low list, stock value in Rs, manual
   shelf counts after a stock-take, and supplier purchase orders (place an
   order, receive it and the shelves update; receiving twice is impossible).
+- **Dish costing** (`costing.html`, manager) — every dish priced from its recipe at today's supplier costs, with margin in rupees and percent, a watch list for dishes under 30%, and a recipe editor.
 - **Billing, done right** — discount applied **before** the 5% tax,
   clamped and rounded; bills keep priced snapshots so menu edits never
   rewrite history.

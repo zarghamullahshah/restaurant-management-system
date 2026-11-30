@@ -19,6 +19,7 @@ menu-editor.html      Menu management            │
 sales.html            Sales history + CSV        │
 reports.html          14-day revenue reports     │
 stock.html            Stock room + supplier orders│
+costing.html          Dish costing (recipes, margins)  │
 shifts.html           Staff rota                 ┘
 chef.html             Kitchen display system (KDS)
 waiter.html           Waiter floor system
@@ -49,6 +50,7 @@ One module owns all state. Pages never touch `localStorage` directly.
   - `ingredients[]` — stock `{ id, name, unit, onHand, lowAt, costPerUnit, supplierId }`
   - `suppliers[]` — `{ id, name, phone, supplies }`
   - `purchaseOrders[]` — `{ id, ref, supplierId, lines, total, status, orderedAt, receivedAt }`
+  - `recipes` — `dishId -> [{ ingredientId, qty }]` per serving
 - **Billing rules (unit-tested):** discount is applied **before** the 5%
   tax; percentages are clamped to 0–100; money is rounded to whole rupees.
   Bills store priced line snapshots, so later menu edits never rewrite
@@ -67,6 +69,14 @@ One module owns all state. Pages never touch `localStorage` directly.
   valid lines. Receiving an order adds its quantities to the shelves
   exactly once — a second receive is a no-op. Shelf counts are set by
   hand after a stock-take and clamp at zero.
+
+- **Costing rules (unit-tested):** a dish's cost is the sum of its recipe
+  quantities at today's supplier costs, rounded to whole rupees; margin
+  is menu price minus cost, as rupees and as a rounded percent of the
+  price. Dishes with no recipe (fish, fries, lime soda — ingredients not
+  stocked) have no cost until the manager adds one. The watch list is
+  every dish under 30% margin, thinnest first; recipes only accept
+  stocked ingredients with quantities above zero.
 
 ## Roles & sessions (`js/auth.js`, `login.html`)
 

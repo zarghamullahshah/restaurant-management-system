@@ -316,6 +316,95 @@ function setStockCount(state, ingredientId, count) {
   return g.onHand;
 }
 
+
+/* ================= Dish costing ================= */
+
+/* Recipe: what one serving of a dish uses, in the ingredient's unit.
+   Only dishes whose ingredients are actually stocked get a recipe;
+   fish, fries and lime soda have none yet — the manager adds them
+   on the costing page once the ingredients exist. */
+var SEED_RECIPES = {
+  m1:  [{ ingredientId: 'ing1', qty: 0.35 }, { ingredientId: 'ing5', qty: 0.05 }, { ingredientId: 'ing12', qty: 0.02 }],
+  m2:  [{ ingredientId: 'ing1', qty: 0.25 }, { ingredientId: 'ing5', qty: 0.03 }, { ingredientId: 'ing7', qty: 0.05 }],
+  m19: [{ ingredientId: 'ing4', qty: 0.1 }, { ingredientId: 'ing5', qty: 0.05 }],
+  m4:  [{ ingredientId: 'ing1', qty: 0.6 }, { ingredientId: 'ing5', qty: 0.1 }, { ingredientId: 'ing8', qty: 0.15 }, { ingredientId: 'ing7', qty: 0.1 }, { ingredientId: 'ing12', qty: 0.02 }, { ingredientId: 'ing6', qty: 0.05 }],
+  m5:  [{ ingredientId: 'ing2', qty: 0.25 }, { ingredientId: 'ing3', qty: 0.3 }, { ingredientId: 'ing5', qty: 0.05 }, { ingredientId: 'ing7', qty: 0.05 }],
+  m6:  [{ ingredientId: 'ing1', qty: 0.2 }, { ingredientId: 'ing3', qty: 0.25 }, { ingredientId: 'ing5', qty: 0.04 }, { ingredientId: 'ing7', qty: 0.05 }, { ingredientId: 'ing8', qty: 0.05 }],
+  m7:  [{ ingredientId: 'ing6', qty: 0.05 }, { ingredientId: 'ing5', qty: 0.05 }, { ingredientId: 'ing7', qty: 0.1 }, { ingredientId: 'ing8', qty: 0.1 }, { ingredientId: 'ing12', qty: 0.02 }],
+  m9:  [{ ingredientId: 'ing4', qty: 0.15 }, { ingredientId: 'ing6', qty: 0.02 }],
+  m10: [{ ingredientId: 'ing4', qty: 0.15 }, { ingredientId: 'ing5', qty: 0.02 }],
+  m11: [{ ingredientId: 'ing3', qty: 0.2 }, { ingredientId: 'ing5', qty: 0.02 }],
+  m12: [{ ingredientId: 'ing9', qty: 0.2 }],
+  m14: [{ ingredientId: 'ing10', qty: 1 }],
+  m15: [{ ingredientId: 'ing11', qty: 1 }],
+  m16: [{ ingredientId: 'ing9', qty: 0.3 }, { ingredientId: 'ing3', qty: 0.05 }],
+  m17: [{ ingredientId: 'ing9', qty: 0.15 }, { ingredientId: 'ing6', qty: 0.02 }],
+  m18: [{ ingredientId: 'ing9', qty: 0.25 }, { ingredientId: 'ing3', qty: 0.05 }]
+};
+
+function recipeFor(state, dishId) {
+  return (state.recipes && state.recipes[dishId]) || null;
+}
+
+/* Cost of one serving at today's supplier prices, whole rupees.
+   Null when the dish has no recipe or a recipe line points at an
+   ingredient that no longer exists. */
+function dishCost(state, dishId) {
+  var lines = recipeFor(state, dishId);
+  if (!lines || !lines.length) return null;
+  var cost = 0;
+  for (var i = 0; i < lines.length; i++) {
+    var g = ingredientById(state, lines[i].ingredientId);
+    if (!g) return null;
+    cost += lines[i].qty * g.costPerUnit;
+  }
+  return roundRs(cost);
+}
+
+/* { cost, price, marginRs, marginPct } or null when uncosted. */
+function dishMargin(state, dishId) {
+  var dish = menuItem(state, dishId);
+  if (!dish) return null;
+  var cost = dishCost(state, dishId);
+  if (cost === null) return null;
+  var marginRs = dish.price - cost;
+  return { cost: cost, price: dish.price, marginRs: marginRs,
+    marginPct: Math.round(marginRs / dish.price * 100) };
+}
+
+/* Every costed dish, thinnest margin first. */
+function costingReport(state) {
+  return state.menu.map(function (dish) {
+    var m = dishMargin(state, dish.id);
+    return m ? { dishId: dish.id, name: dish.name, category: dish.category,
+      price: m.price, cost: m.cost, marginRs: m.marginRs, marginPct: m.marginPct } : null;
+  }).filter(Boolean).sort(function (a, b) { return a.marginPct - b.marginPct; });
+}
+
+/* Dishes earning under pct% on the menu price (default 30). */
+function thinMarginDishes(state, pct) {
+  var threshold = (pct === undefined) ? 30 : pct;
+  return costingReport(state).filter(function (row) { return row.marginPct < threshold; });
+}
+
+/* Replace a dish's recipe. Lines must name stocked ingredients with
+   a quantity above zero; an empty list clears the recipe. Returns
+   false for an unknown dish or a bad line, and changes nothing. */
+function setRecipe(state, dishId, lines) {
+  if (!menuItem(state, dishId) || !Array.isArray(lines)) return false;
+  var clean = [];
+  for (var i = 0; i < lines.length; i++) {
+    var l = lines[i];
+    if (!ingredientById(state, l.ingredientId)) return false;
+    var qty = Number(l.qty);
+    if (!(qty > 0)) return false;
+    clean.push({ ingredientId: l.ingredientId, qty: qty });
+  }
+  if (!state.recipes) state.recipes = {};
+  state.recipes[dishId] = clean;
+  return true;
+}
+
 /* ================= State ================= */
 
 var STORE_KEY = 'copper-kitchen-v1';
@@ -338,7 +427,8 @@ function seedState() {
     ],
     ingredients: JSON.parse(JSON.stringify(SEED_INGREDIENTS)),
     suppliers: JSON.parse(JSON.stringify(SEED_SUPPLIERS)),
-    purchaseOrders: [] // { id, ref, supplierId, lines, total, status, orderedAt, receivedAt }
+    purchaseOrders: [], // { id, ref, supplierId, lines, total, status, orderedAt, receivedAt }
+    recipes: JSON.parse(JSON.stringify(SEED_RECIPES)) // dishId -> [{ ingredientId, qty }] per serving
   };
 }
 
@@ -359,6 +449,7 @@ function loadState() {
         if (!Array.isArray(s.ingredients)) s.ingredients = JSON.parse(JSON.stringify(SEED_INGREDIENTS));
         if (!Array.isArray(s.suppliers)) s.suppliers = JSON.parse(JSON.stringify(SEED_SUPPLIERS));
         if (!Array.isArray(s.purchaseOrders)) s.purchaseOrders = [];
+        if (!s.recipes) s.recipes = JSON.parse(JSON.stringify(SEED_RECIPES));
         return s;
       }
     }
@@ -461,6 +552,10 @@ if (typeof module !== 'undefined' && module.exports) {
     lowStockItems: lowStockItems, stockValue: stockValue,
     newPurchaseOrderRef: newPurchaseOrderRef, purchaseOrderTotal: purchaseOrderTotal,
     newPurchaseOrder: newPurchaseOrder, receivePurchaseOrder: receivePurchaseOrder,
-    setStockCount: setStockCount
+    setStockCount: setStockCount,
+    SEED_RECIPES: SEED_RECIPES, recipeFor: recipeFor,
+    dishCost: dishCost, dishMargin: dishMargin,
+    costingReport: costingReport, thinMarginDishes: thinMarginDishes,
+    setRecipe: setRecipe
   };
 }

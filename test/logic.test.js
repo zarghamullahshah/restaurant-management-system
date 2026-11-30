@@ -7,7 +7,9 @@ const { TAX_RATE, computeBill, orderSubtotal, lineTotal, popularItems, billsOn, 
   shiftMinutes, hasShiftConflict, shiftsOn, weekStartStr, staffWeekHours,
   SEED_INGREDIENTS, SEED_SUPPLIERS, ingredientById, supplierById,
   lowStockItems, stockValue, newPurchaseOrderRef, purchaseOrderTotal,
-  newPurchaseOrder, receivePurchaseOrder, setStockCount } = require('../js/store.js');
+  newPurchaseOrder, receivePurchaseOrder, setStockCount,
+  SEED_RECIPES, recipeFor, dishCost, dishMargin, costingReport,
+  thinMarginDishes, setRecipe } = require('../js/store.js');
 
 test('lineTotal multiplies price by quantity', () => {
   assert.equal(lineTotal({ price: 350, qty: 3 }), 1050);
@@ -287,4 +289,59 @@ test('setStockCount sets the shelf count and clamps at zero', () => {
   assert.equal(setStockCount(st, 'ing1', -4), 0);
   assert.equal(setStockCount(st, 'ing1', 3.7), 3);
   assert.equal(setStockCount(st, 'nope', 5), null);
+});
+
+test('dishCost prices a serving off supplier costs', () => {
+  const st = seedState();
+  assert.equal(dishCost(st, 'm4'), 552); // chicken karahi (half)
+  assert.equal(dishCost(st, 'm9'), 56); // roghni naan
+  assert.equal(dishCost(st, 'm14'), 95); // soft drink can
+});
+
+test('dishCost is null for a dish with no recipe', () => {
+  const st = seedState();
+  assert.equal(dishCost(st, 'm8'), null); // grilled fish: no fish stocked
+  assert.equal(dishCost(st, 'm3'), null); // loaded fries: no potatoes stocked
+  assert.equal(dishCost(st, 'nope'), null);
+});
+
+test('dishMargin gives rupees and percent on the menu price', () => {
+  const st = seedState();
+  assert.deepEqual(dishMargin(st, 'm4'), { cost: 552, price: 1450, marginRs: 898, marginPct: 62 });
+  assert.deepEqual(dishMargin(st, 'm5'), { cost: 765, price: 780, marginRs: 15, marginPct: 2 });
+  assert.equal(dishMargin(st, 'm8'), null);
+});
+
+test('thinMarginDishes flags the dishes earning under 30%', () => {
+  const st = seedState();
+  const thin = thinMarginDishes(st).map((r) => r.name);
+  assert.deepEqual(thin, ['Mutton Pulao', 'Soft Drink (Can)', 'Chicken Biryani (Single)', 'Mineral Water (1.5L)']);
+  assert.equal(thinMarginDishes(st, 25).length, 3);
+  assert.equal(thinMarginDishes(st, 1).length, 0);
+});
+
+test('costingReport covers the costed dishes, thinnest first', () => {
+  const st = seedState();
+  const report = costingReport(st);
+  assert.equal(report.length, 16);
+  assert.equal(report[0].name, 'Mutton Pulao');
+  assert.equal(report[report.length - 1].name, 'Kulfa Falooda');
+  assert.ok(report.every((r) => r.cost > 0 && r.price > r.cost));
+});
+
+test('setRecipe reprices a dish and rejects bad lines', () => {
+  const st = seedState();
+  assert.equal(setRecipe(st, 'm8', [{ ingredientId: 'ing1', qty: 0.4 }]), true);
+  assert.equal(dishCost(st, 'm8'), 248);
+  assert.equal(setRecipe(st, 'm8', [{ ingredientId: 'ing99', qty: 0.4 }]), false);
+  assert.equal(setRecipe(st, 'm8', [{ ingredientId: 'ing1', qty: 0 }]), false);
+  assert.equal(setRecipe(st, 'nope', [{ ingredientId: 'ing1', qty: 0.4 }]), false);
+  assert.equal(dishCost(st, 'm8'), 248); // failed writes change nothing
+});
+
+test('setRecipe with an empty list clears the recipe', () => {
+  const st = seedState();
+  assert.equal(setRecipe(st, 'm6', []), true);
+  assert.equal(dishCost(st, 'm6'), null);
+  assert.equal(recipeFor(st, 'm6').length, 0);
 });
