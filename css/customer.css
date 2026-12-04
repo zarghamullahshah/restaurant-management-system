@@ -7,6 +7,13 @@
   --green: #2e7d46; --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 * { box-sizing: border-box; }
+/* `hidden` must actually hide: author `display` rules (e.g. .cart-bar's
+   display:flex) beat the UA stylesheet's [hidden] rule, so a hidden cart
+   bar stayed visible with stale text after ordering. */
+[hidden] { display: none !important; }
+/* Inline icons (currentColor, sized to the text around them). */
+.ic { width: 1em; height: 1em; fill: currentColor; vertical-align: -.14em; margin-right: .35em; flex: none; }
+.btn svg, .cart-bar svg { width: 1.15em; height: 1.15em; flex: none; }
 body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; margin: 0; }
 a { color: inherit; }
@@ -27,8 +34,8 @@ a { color: inherit; }
 .topnav a:hover, .topnav a.is-here { color: var(--copper-dark); }
 .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 11px; padding: 11px 20px; font-weight: 700; font-size: 14.5px; text-decoration: none; border: 1.5px solid transparent; cursor: pointer; transition: transform 0.2s var(--ease), background 0.25s, box-shadow 0.25s; font-family: inherit; }
 .btn:active { transform: scale(0.97); }
-.btn-primary { background: var(--copper); color: #fff; box-shadow: 0 10px 24px rgba(178,106,43,0.32); }
-.btn-primary:hover { background: var(--copper-dark); transform: translateY(-2px); }
+.btn-primary { background: var(--copper-dark); color: #fff; box-shadow: 0 10px 24px rgba(178,106,43,0.32); }
+.btn-primary:hover { background: #7a4419; transform: translateY(-2px); }
 .btn-outline { border-color: var(--ink); background: transparent; color: var(--ink); }
 .btn-outline:hover { background: var(--ink); color: #fff; }
 .btn-lg { padding: 14px 26px; font-size: 15.5px; }

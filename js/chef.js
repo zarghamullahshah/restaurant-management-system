@@ -85,6 +85,12 @@ function render() {
   document.getElementById('kt-note').textContent = canCook
     ? 'Tickets appear the moment a waiter adds a dish. Work left to right: new, preparing, ready.'
     : 'You are signed in as ' + session.name + ' (' + ROLES[session.role].label + ') — view only. The chef moves tickets along.';
+  var waitingOnline = state.onlineOrders.filter(function (o) { return o.status === 'placed'; }).length;
+  if (waitingOnline) {
+    document.getElementById('kt-note').textContent += ' ' + waitingOnline +
+      (waitingOnline === 1 ? ' online order is' : ' online orders are') +
+      ' waiting for the waiter to accept — not on the pass yet.';
+  }
   var cols = [
     ['new', 'New tickets', groups.new],
     ['preparing', 'Preparing', groups.preparing],

@@ -21,6 +21,24 @@ document.getElementById('st-tables-n').textContent = 'of ' + state.tables.length
 document.getElementById('st-bookings').textContent = pending;
 if (pending > 0) document.getElementById('st-booking-card').classList.add('is-alert');
 
+/* Online orders placed by guests: visible here the moment they are
+   placed — before any waiter accepts them (until then they make no bill
+   and occupy no table, so the stats above stay at zero). */
+var onlineNew = state.onlineOrders.filter(function (o) { return o.status === 'placed'; });
+var onlineActive = state.onlineOrders.filter(function (o) { return o.status === 'placed' || o.status === 'accepted'; });
+document.getElementById('st-online').textContent = onlineNew.length;
+if (onlineNew.length > 0) document.getElementById('st-online-card').classList.add('is-alert');
+document.getElementById('online-list').innerHTML = onlineActive.length
+  ? onlineActive.slice().reverse().map(function (o) {
+      var items = priceOrderLines(state, o.lines).map(function (l) { return l.name + ' × ' + l.qty; }).join(' · ');
+      var when = new Date(o.placedAt).toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' });
+      return '<div class="bill-row"><span>' + o.ref + ' · ' + o.name +
+        ' <span class="when">· ' + when + ' · ' + (o.status === 'placed' ? 'waiting for a waiter' : 'accepted, in the kitchen') + '</span><br>' +
+        '<span class="when">' + items + '</span></span>' +
+        '<span class="amt">' + formatRs(onlineOrderTotal(state, o)) + '</span></div>';
+    }).join('')
+  : '<p class="empty">No online orders right now.</p>';
+
 var pop = popularItems(todaysBills).slice(0, 5);
 document.getElementById('popular-list').innerHTML = pop.length
   ? pop.map(function (p) {

@@ -6,6 +6,15 @@ versions are dated while the project is pre-1.0.
 
 ## [Unreleased]
 
+### Fixed
+- Cart bar no longer stays visible with stale totals after ordering: `.cart-bar`'s `display:flex` beat the UA stylesheet's `[hidden]` rule, so `hidden=true` never hid it. A global `[hidden] { display: none !important; }` rule now enforces hiding everywhere. The cart icon and a send arrow were added to the bar and the "Send order" button.
+- Returning visitors now see the new dish photos: the stored menu is backfilled with any photo a dish gained since their first visit, instead of keeping the old placeholder initials forever.
+- Online orders are visible to the manager and kitchen the moment a guest places one: the dashboard has a new "Online orders" stat and a "New online orders" list (ref, guest, dishes, total, time, status), and the kitchen pass notes how many orders are waiting for the waiter to accept. Until then they made no bill and occupied no table, so the dashboard read all zeros.
+- Waiter board status text no longer contradicts itself: an accepted order now reads "Sent to the kitchen — waiting to start" / "In the kitchen · preparing" / "Ready — waiting to be served" / "Served" by ticket stage, instead of "In the kitchen · new (merged into the table's order · bill closes at the table)".
+- Hero floating cards: white-on-white text fixed — the cards now set a dark text colour instead of inheriting the hero's cream.
+- Primary buttons: copper `#b26a2b` with white text was ~4.2:1, below AA; they now use copper-dark `#93531f` (~6:1) across the landing, guest and staff pages.
+- Test fix: the `revenueByDay` fixture used 19:00Z, which is past midnight in PKT so the bill landed on the next local day — the fixture now uses 14:00Z (19:00 PKT, inside opening hours). Bills are attributed by local day, which is correct for the restaurant.
+
 ### Added
 - Dish costing (`costing.html`): every dish priced from its recipe — ingredient quantities per serving at today's supplier costs — with cost, menu price, margin in rupees and percent, a watch list for dishes under 30% margin (Mutton Pulao earns 2% at current prices), and a recipe editor so the manager can rework a dish. New pure costing functions in the store (`dishCost`, `dishMargin`, `costingReport`, `thinMarginDishes`, `setRecipe`), covered by 7 new tests.
 - Stock room (`stock.html`): 12 seeded ingredients with on-hand counts,

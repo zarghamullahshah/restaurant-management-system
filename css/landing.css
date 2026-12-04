@@ -105,8 +105,8 @@ a { color: inherit; }
 .btn:hover svg { transform: translateX(4px); }
 .btn:active { transform: scale(0.97); }
 .btn-lg { padding: 15px 26px; font-size: 15.5px; border-radius: 13px; }
-.btn-primary { background: var(--copper); color: #fff; box-shadow: 0 10px 24px rgba(178,106,43,0.35); }
-.btn-primary:hover { background: var(--copper-dark); transform: translateY(-2px); box-shadow: 0 16px 30px rgba(178,106,43,0.4); }
+.btn-primary { background: var(--copper-dark); color: #fff; box-shadow: 0 10px 24px rgba(178,106,43,0.35); }
+.btn-primary:hover { background: #7a4419; transform: translateY(-2px); box-shadow: 0 16px 30px rgba(178,106,43,0.4); }
 .btn-outline { border-color: var(--ink); color: var(--ink); background: transparent; }
 .btn-outline:hover { background: var(--ink); color: #fff; transform: translateY(-2px); }
 
@@ -226,7 +226,7 @@ a { color: inherit; }
 .mock-bills b { color: var(--ink); white-space: nowrap; }
 
 .float-card {
-  position: absolute; z-index: 3;
+  position: absolute; z-index: 3; color: var(--ink);
   background: rgba(255,255,255,0.94); backdrop-filter: blur(6px);
   border: 1px solid var(--line); border-radius: 14px; padding: 13px 16px;
   box-shadow: 0 22px 44px rgba(34,28,21,0.18);

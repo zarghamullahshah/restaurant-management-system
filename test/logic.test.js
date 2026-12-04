@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { TAX_RATE, computeBill, orderSubtotal, lineTotal, popularItems, billsOn, formatRs,
-  seedState, ticketFor, openTicket, setTicketStatus, clearTicket,
+  seedState, loadState, SEED_MENU, ticketFor, openTicket, setTicketStatus, clearTicket,
   newOrderRef, onlineOrderTotal, priceOrderLines,
   revenueByDay, revenueByCategory, averageOrderValue,
   shiftMinutes, hasShiftConflict, shiftsOn, weekStartStr, staffWeekHours,
@@ -136,7 +136,7 @@ test('online order total prices lines from the live menu plus 5% tax', () => {
 test('revenueByDay returns every day in the range, oldest first', () => {
   const bills = [
     { closedAt: '2026-11-26T12:00:00.000Z', total: 1000, lines: [] },
-    { closedAt: '2026-11-26T19:00:00.000Z', total: 500, lines: [] },
+    { closedAt: '2026-11-26T14:00:00.000Z', total: 500, lines: [] },
     { closedAt: '2026-11-24T12:00:00.000Z', total: 700, lines: [] }
   ];
   const days = revenueByDay(bills, 3, '2026-11-26');
@@ -344,4 +344,22 @@ test('setRecipe with an empty list clears the recipe', () => {
   assert.equal(setRecipe(st, 'm6', []), true);
   assert.equal(dishCost(st, 'm6'), null);
   assert.equal(recipeFor(st, 'm6').length, 0);
+});
+
+test('loadState backfills dish photos for returning visitors', () => {
+  // Simulate a browser that first visited before the 15 dish photos were
+  // wired in: stored menu has only the 4 original photos.
+  const old = seedState();
+  old.menu.forEach((m) => { delete m.photo; });
+  old.menu.find((m) => m.id === 'm4').photo = 'assets/dish-karahi.jpg';
+  global.localStorage = {
+    _v: JSON.stringify(old),
+    getItem(k) { return k === 'copper-kitchen-v1' ? this._v : null; },
+    setItem() {},
+  };
+  const loaded = loadState();
+  assert.equal(loaded.menu.filter((m) => m.photo).length, SEED_MENU.length);
+  assert.equal(loaded.menu.find((m) => m.id === 'm1').photo, 'assets/dish-tikka.jpg');
+  assert.equal(loaded.menu.find((m) => m.id === 'm4').photo, 'assets/dish-karahi.jpg');
+  delete global.localStorage;
 });

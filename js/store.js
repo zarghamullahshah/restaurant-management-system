@@ -190,25 +190,25 @@ var CATEGORIES = ['Starters', 'Mains', 'Breads & Rice', 'Drinks', 'Desserts'];
 
 /* Photos live in assets/ — only dishes with real photography carry one. */
 var SEED_MENU = [
-  { id: 'm1', name: 'Chicken Tikka (Leg Quarter)', category: 'Starters', price: 420, available: true },
+  { id: 'm1', name: 'Chicken Tikka (Leg Quarter)', category: 'Starters', price: 420, available: true, photo: 'assets/dish-tikka.jpg' },
   { id: 'm2', name: 'Seekh Kebab (4 pcs)', category: 'Starters', price: 550, available: true, photo: 'assets/dish-grill.jpg' },
-  { id: 'm3', name: 'Loaded Fries', category: 'Starters', price: 380, available: true },
+  { id: 'm3', name: 'Loaded Fries', category: 'Starters', price: 380, available: true, photo: 'assets/dish-fries.jpg' },
   { id: 'm19', name: 'Crispy Samosa (2 pcs)', category: 'Starters', price: 150, available: true, photo: 'assets/dish-samosa.jpg' },
   { id: 'm4', name: 'Chicken Karahi (Half)', category: 'Mains', price: 1450, available: true, photo: 'assets/dish-karahi.jpg' },
-  { id: 'm5', name: 'Mutton Pulao', category: 'Mains', price: 780, available: true },
+  { id: 'm5', name: 'Mutton Pulao', category: 'Mains', price: 780, available: true, photo: 'assets/dish-pulao.jpg' },
   { id: 'm6', name: 'Chicken Biryani (Single)', category: 'Mains', price: 350, available: true, photo: 'assets/dish-biryani.jpg' },
-  { id: 'm7', name: 'Daal Mash Fry', category: 'Mains', price: 480, available: true },
-  { id: 'm8', name: 'Grilled Fish Fillet', category: 'Mains', price: 1250, available: true },
-  { id: 'm9', name: 'Roghni Naan', category: 'Breads & Rice', price: 90, available: true },
-  { id: 'm10', name: 'Garlic Naan', category: 'Breads & Rice', price: 110, available: true },
-  { id: 'm11', name: 'Zeera Rice', category: 'Breads & Rice', price: 260, available: true },
-  { id: 'm12', name: 'Mint Margarita', category: 'Drinks', price: 250, available: true },
-  { id: 'm13', name: 'Fresh Lime Soda', category: 'Drinks', price: 180, available: true },
-  { id: 'm14', name: 'Soft Drink (Can)', category: 'Drinks', price: 120, available: true },
-  { id: 'm15', name: 'Mineral Water (1.5L)', category: 'Drinks', price: 150, available: true },
-  { id: 'm16', name: 'Shahi Kheer', category: 'Desserts', price: 220, available: true },
-  { id: 'm17', name: 'Gulab Jamun (2 pcs)', category: 'Desserts', price: 200, available: true },
-  { id: 'm18', name: 'Kulfa Falooda', category: 'Desserts', price: 420, available: true }
+  { id: 'm7', name: 'Daal Mash Fry', category: 'Mains', price: 480, available: true, photo: 'assets/dish-daal.jpg' },
+  { id: 'm8', name: 'Grilled Fish Fillet', category: 'Mains', price: 1250, available: true, photo: 'assets/dish-fish.jpg' },
+  { id: 'm9', name: 'Roghni Naan', category: 'Breads & Rice', price: 90, available: true, photo: 'assets/dish-roghni.jpg' },
+  { id: 'm10', name: 'Garlic Naan', category: 'Breads & Rice', price: 110, available: true, photo: 'assets/dish-garlic-naan.jpg' },
+  { id: 'm11', name: 'Zeera Rice', category: 'Breads & Rice', price: 260, available: true, photo: 'assets/dish-zeera-rice.jpg' },
+  { id: 'm12', name: 'Mint Margarita', category: 'Drinks', price: 250, available: true, photo: 'assets/dish-margarita.jpg' },
+  { id: 'm13', name: 'Fresh Lime Soda', category: 'Drinks', price: 180, available: true, photo: 'assets/dish-lime.jpg' },
+  { id: 'm14', name: 'Soft Drink (Can)', category: 'Drinks', price: 120, available: true, photo: 'assets/dish-soft-drink.jpg' },
+  { id: 'm15', name: 'Mineral Water (1.5L)', category: 'Drinks', price: 150, available: true, photo: 'assets/dish-water.jpg' },
+  { id: 'm16', name: 'Shahi Kheer', category: 'Desserts', price: 220, available: true, photo: 'assets/dish-kheer.jpg' },
+  { id: 'm17', name: 'Gulab Jamun (2 pcs)', category: 'Desserts', price: 200, available: true, photo: 'assets/dish-gulab-jamun.jpg' },
+  { id: 'm18', name: 'Kulfa Falooda', category: 'Desserts', price: 420, available: true, photo: 'assets/dish-falooda.jpg' }
 ];
 
 var SEED_TABLES = [
@@ -450,6 +450,18 @@ function loadState() {
         if (!Array.isArray(s.suppliers)) s.suppliers = JSON.parse(JSON.stringify(SEED_SUPPLIERS));
         if (!Array.isArray(s.purchaseOrders)) s.purchaseOrders = [];
         if (!s.recipes) s.recipes = JSON.parse(JSON.stringify(SEED_RECIPES));
+        /* Returning visitors keep their stored menu, so a dish that gained
+           a photo after their first visit would stay a placeholder forever.
+           Backfill missing photos from the seed by id; never overwrite a
+           photo the stored menu already has. */
+        if (Array.isArray(s.menu)) {
+          s.menu.forEach(function (m) {
+            if (m && !m.photo) {
+              var seed = SEED_MENU.find(function (d) { return d.id === m.id; });
+              if (seed && seed.photo) m.photo = seed.photo;
+            }
+          });
+        }
         return s;
       }
     }
@@ -542,7 +554,7 @@ if (typeof module !== 'undefined' && module.exports) {
     hasShiftConflict: hasShiftConflict, shiftsOn: shiftsOn,
     addDaysStr: addDaysStr, weekStartStr: weekStartStr,
     staffWeekHours: staffWeekHours, staffById: staffById,
-    seedState: seedState, pricedLines: pricedLines, orderTotal: orderTotal,
+    seedState: seedState, loadState: loadState, pricedLines: pricedLines, orderTotal: orderTotal,
     tableStatus: tableStatus, ticketFor: ticketFor, openTicket: openTicket,
     setTicketStatus: setTicketStatus, clearTicket: clearTicket,
     newOrderRef: newOrderRef, priceOrderLines: priceOrderLines,

@@ -45,8 +45,8 @@ a { color: inherit; }
 /* Buttons & fields */
 .btn { border: 1.5px solid transparent; border-radius: 10px; padding: 10px 17px; font-weight: 700; font-size: 14px; transition: transform 0.18s var(--ease), background 0.2s, box-shadow 0.2s; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
 .btn:active { transform: scale(0.97); }
-.btn-primary { background: var(--copper); color: #fff; box-shadow: 0 8px 18px rgba(178,106,43,0.3); }
-.btn-primary:hover { background: var(--copper-dark); transform: translateY(-1px); }
+.btn-primary { background: var(--copper-dark); color: #fff; box-shadow: 0 8px 18px rgba(178,106,43,0.3); }
+.btn-primary:hover { background: #7a4419; transform: translateY(-1px); }
 .btn-ghost { background: #fff; border-color: var(--line); color: var(--ink); }
 .btn-ghost:hover { border-color: var(--copper); color: var(--copper-dark); }
 .btn-danger { background: #fff; border-color: #efc4bd; color: var(--red); }

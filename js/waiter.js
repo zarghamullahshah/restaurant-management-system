@@ -145,12 +145,13 @@ function renderOnline() {
     } else {
       var tk = o.kitchenKey ? ticketFor(state, o.kitchenKey) : null;
       var st = tk ? tk.status : 'new';
-      actions = '<span style="font-size:13.5px;color:var(--ink-soft)">In the kitchen \u00b7 ' + st + '</span>';
+      var stText = st === 'new' ? 'Sent to the kitchen — waiting to start'
+        : st === 'preparing' ? 'In the kitchen · preparing'
+        : st === 'ready' ? 'Ready — waiting to be served'
+        : 'Served';
+      actions = '<span style="font-size:13.5px;color:var(--ink-soft)">' + stText + '</span>';
       if (o.type === 'takeaway' && canServe && (st === 'ready' || st === 'served')) {
         actions += ' <button class="btn btn-green btn-sm" data-complete="' + o.id + '">Handed over \u00b7 record sale</button>';
-      }
-      if (o.type === 'dine-in') {
-        actions += ' <span style="font-size:13.5px;color:var(--ink-soft)">(merged into the table\u2019s order \u00b7 bill closes at the table)</span>';
       }
     }
     return '<div style="border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:11px">' + head + actions + '</div>';
