@@ -528,3 +528,42 @@ test('landing fallback numbers match the seeded day and the hero reads the store
   assert.ok(landing.includes('mock-today'), 'landing does not wire the hero Today stat');
   assert.ok(landing.includes('float-revenue-note'), 'landing does not wire the revenue note');
 });
+
+/* The landing once carried invented social proof — three named
+   testimonials with monogram avatars and a five-star "Trusted on
+   real floors in Lahore, Karachi & Islamabad" line — and the footers
+   had no way to reach the restaurant at all. The quotes stay, now
+   labelled as samples with no invented people, and every footer
+   carries the address, a tel: link and the hours. The biryani line
+   stays too, but only because the seeded day proves it: Chicken
+   Biryani leads the day's orders. */
+test('no invented testimonials; footers carry real contact details', () => {
+  const html = repoFile('index.html');
+  ['Imran Sheikh', 'Sana Tariq', 'Bilal Ahmed', 'Trusted on real floors',
+    '★★★★★', 'review-ava', 'hero-trust'].forEach((frag) => {
+    assert.ok(!html.includes(frag), 'landing still carries invented proof: ' + frag);
+  });
+  assert.ok(html.includes('Sample quotes shipped with the demo'),
+    'reviews section does not say the quotes are samples');
+  ['index.html', 'booking.html', 'menu.html'].forEach((page) => {
+    const foot = repoFile(page);
+    assert.ok(foot.includes('href="tel:+923215550100"'), page + ' footer has no tel: link');
+    assert.ok(foot.includes('Main Boulevard, Gulberg, Lahore'), page + ' footer has no address');
+    assert.ok(foot.includes('Daily 12:00–23:00'), page + ' footer has no hours');
+  });
+  assert.ok(repoFile('booking.html').includes('Call <a href="tel:+923215550100">0321-5550100</a> and quote your reference'),
+    'booking page still says "call us" with no number');
+});
+
+test('biryani is the seeded day\'s most-ordered dish', () => {
+  const st = seedState();
+  const counts = {};
+  st.bills.forEach((b) => b.lines.forEach((l) => {
+    counts[l.name] = (counts[l.name] || 0) + l.qty;
+  }));
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  assert.equal(top[0], 'Chicken Biryani (Single)');
+  assert.equal(top[1], 17);
+  assert.ok(repoFile('index.html').includes("the dashboard's most-ordered dish, most days"),
+    'biryani line missing from the landing');
+});
