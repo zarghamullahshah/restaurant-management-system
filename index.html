@@ -110,31 +110,32 @@
             <div class="mock-main">
               <div class="mock-head"><span class="mock-title">Today's floor</span><span class="mock-btn">New order</span></div>
               <div class="mock-stats">
-                <span class="mock-stat"><i>Today</i><b>Rs 18,450</b></span>
-                <span class="mock-stat"><i>Bills</i><b>23</b></span>
-                <span class="mock-stat"><i>Busy</i><b>6 of 8</b></span>
-                <span class="mock-stat"><i>Dishes</i><b>19</b></span>
+                <span class="mock-stat"><i>Today</i><b id="mock-today">Rs 27,126</b></span>
+                <span class="mock-stat"><i>Bills</i><b id="mock-bills">23</b></span>
+                <span class="mock-stat"><i>Busy</i><b id="mock-busy">6 of 8</b></span>
+                <span class="mock-stat"><i>Dishes</i><b id="mock-dishes">19</b></span>
               </div>
-              <div class="mock-tables">
-                <span class="mock-table is-busy">T1 · Busy</span><span class="mock-table">T2 · Free</span><span class="mock-table is-busy">T3 · Busy</span>
-                <span class="mock-table">T4 · Free</span><span class="mock-table is-busy">T5 · Busy</span><span class="mock-table">T6 · Free</span>
+              <div class="mock-tables" id="mock-tables">
+                <span class="mock-table is-busy">T1 · Busy</span><span class="mock-table is-busy">T2 · Busy</span><span class="mock-table is-busy">T3 · Busy</span>
+                <span class="mock-table">T4 · Free</span><span class="mock-table is-busy">T5 · Busy</span><span class="mock-table is-busy">T6 · Busy</span>
+                <span class="mock-table">Hall A · Free</span><span class="mock-table is-busy">Hall B · Busy</span>
               </div>
-              <div class="mock-bills">
-                <div><span>Karahi ×1 · Biryani ×1</span><b>Rs 1,890</b></div>
-                <div><span>Seekh Kebab ×2</span><b>Rs 1,155</b></div>
-                <div><span>Chicken Tikka ×2</span><b>Rs 882</b></div>
+              <div class="mock-bills" id="mock-bills-list">
+                <div><span>Chicken Karahi ×1 · Chicken Biryani ×1</span><b>Rs 1,890</b></div>
+                <div><span>Seekh Kebab ×1 · Kulfa Falooda ×1 · Fresh Lime Soda ×1</span><b>Rs 1,208</b></div>
+                <div><span>Daal Mash Fry ×1 · Zeera Rice ×1 · Shahi Kheer ×1</span><b>Rs 1,008</b></div>
               </div>
             </div>
           </div>
           <div class="float-card float-revenue" data-depth="18">
             <small>Revenue today</small>
-            <strong>Rs <span class="count" data-count="18450">0</span></strong>
-            <span class="float-note">23 bills closed</span>
+            <strong>Rs <span class="count" data-count="27126">0</span></strong>
+            <span class="float-note" id="float-revenue-note">23 bills closed</span>
           </div>
           <div class="float-card float-order" data-depth="30">
-            <small>Table 4 · just now</small>
-            <strong>Chicken Karahi ×1 · Biryani ×1</strong>
-            <span class="float-note">Bill Rs 1,890 — paid</span>
+            <small id="float-order-when">Table 4 · 21:47</small>
+            <strong id="float-order-lines">Chicken Karahi ×1 · Chicken Biryani ×1</strong>
+            <span class="float-note" id="float-order-bill">Bill Rs 1,890 — paid</span>
           </div>
           <div class="float-card float-badge" data-depth="42">
             <strong>Bill closed</strong>
@@ -391,6 +392,7 @@
 } }
 </script>
 <script type="module" src="js/scene.js"></script>
+<script src="js/store.js"></script>
 <script src="js/landing.js"></script>
 </body>
 </html>

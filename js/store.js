@@ -409,13 +409,86 @@ function setRecipe(state, dishId, lines) {
 
 var STORE_KEY = 'copper-kitchen-v1';
 
+/* A service already happened today, and one is in progress: 23 bills
+   closed between noon and close, spread across all 8 tables, priced
+   from the real menu with the same 5% tax the app charges — and open
+   orders on six tables, so the floor is busy. The landing hero and
+   the manager dashboard read the same state, so a fresh browser
+   shows the same revenue, bill count and busy tables in both places.
+   [tableId, 'HH:MM', [[itemId, qty], ...]] — latest bill last. */
+var SEED_BILL_PLANS = [
+  ['t1', '12:05', [['m6', 2], ['m13', 2]]],
+  ['t2', '12:20', [['m1', 1], ['m10', 2], ['m14', 1]]],
+  ['t3', '12:35', [['m6', 2], ['m9', 2], ['m12', 1]]],
+  ['t5', '12:50', [['m2', 1], ['m11', 1], ['m13', 1]]],
+  ['t4', '13:10', [['m5', 1], ['m10', 2], ['m15', 1]]],
+  ['t6', '13:25', [['m7', 1], ['m9', 2], ['m14', 1]]],
+  ['t8', '13:40', [['m6', 3], ['m12', 1]]],
+  ['t7', '14:00', [['m4', 1], ['m9', 4], ['m13', 2]]],
+  ['t1', '14:20', [['m3', 1], ['m16', 1], ['m14', 1]]],
+  ['t2', '14:45', [['m6', 2], ['m17', 1], ['m15', 1]]],
+  ['t5', '15:05', [['m1', 1], ['m10', 2]]],
+  ['t3', '15:30', [['m5', 1], ['m13', 1]]],
+  ['t6', '15:55', [['m19', 2], ['m14', 2]]],
+  ['t4', '16:20', [['m7', 1], ['m11', 1], ['m12', 1]]],
+  ['t8', '16:45', [['m6', 2], ['m10', 2], ['m13', 1]]],
+  ['t7', '17:10', [['m2', 1], ['m6', 1], ['m15', 1]]],
+  ['t1', '17:35', [['m8', 1], ['m9', 2]]],
+  ['t2', '18:00', [['m4', 1], ['m6', 1]]],
+  ['t5', '18:25', [['m1', 1], ['m3', 1]]],
+  ['t6', '18:50', [['m6', 3], ['m10', 3], ['m14', 1]]],
+  ['t3', '19:15', [['m7', 1], ['m11', 1], ['m16', 1]]],
+  ['t8', '19:45', [['m2', 1], ['m18', 1], ['m13', 1]]],
+  ['t4', '21:47', [['m4', 1], ['m6', 1]]]  // the hero's "just now" bill
+];
+
+/* Open orders on six tables — the floor mid-service. Table 4 just
+   closed its bill and Family Hall A is free for the night. The orders
+   are taken at the table, not yet sent to the kitchen, so no kitchen
+   tickets exist for them yet. */
+var SEED_OPEN_ORDERS = {
+  t1: [['m6', 1], ['m13', 1]],
+  t2: [['m1', 1], ['m10', 2]],
+  t3: [['m2', 1], ['m11', 1]],
+  t5: [['m7', 1], ['m9', 2]],
+  t6: [['m6', 2], ['m14', 1]],
+  t8: [['m4', 1], ['m10', 2]]
+};
+
+function seedBills() {
+  var today = todayStr();
+  var menuState = { menu: SEED_MENU };
+  var tableState = { tables: SEED_TABLES };
+  return SEED_BILL_PLANS.map(function (p, i) {
+    var raw = p[2].map(function (l) { return { itemId: l[0], qty: l[1] }; });
+    var lines = priceOrderLines(menuState, raw);
+    var bill = computeBill(lines, 0);
+    return {
+      id: i + 1, tableName: tableById(tableState, p[0]).name,
+      lines: lines, subtotal: bill.subtotal, discountPct: 0,
+      discount: 0, tax: bill.tax, total: bill.total,
+      itemCount: bill.itemCount, closedAt: today + 'T' + p[1] + ':00'
+    };
+  });
+}
+
+function seedOpenOrders() {
+  var orders = {};
+  Object.keys(SEED_OPEN_ORDERS).forEach(function (tableId) {
+    orders[tableId] = SEED_OPEN_ORDERS[tableId].map(function (l) {
+      return { itemId: l[0], qty: l[1] };
+    });
+  });
+  return orders;
+}
+
 function seedState() {
   return {
     menu: JSON.parse(JSON.stringify(SEED_MENU)),
     tables: JSON.parse(JSON.stringify(SEED_TABLES)),
-    orders: {},      // tableId -> [{ itemId, qty }]
+    orders: seedOpenOrders(), // tableId -> [{ itemId, qty }] — six tables mid-service
     discounts: {},   // tableId -> discount %
-    bills: [],       // { id, tableName, lines, subtotal, discountPct, discount, tax, total, itemCount, closedAt }
+    bills: seedBills(), // { id, tableName, lines, subtotal, discountPct, discount, tax, total, itemCount, closedAt }
     bookings: [],    // { id, ref, name, phone, guests, date, time, area, notes, status, tableId }
     kitchen: {},     // tableId -> { status: new|preparing|ready|served, placedAt, byName }
     onlineOrders: [], // { id, ref, name, phone, type, tableId, lines, notes, status, placedAt, kitchenKey }

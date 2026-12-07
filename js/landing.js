@@ -217,6 +217,67 @@ document.querySelectorAll('#rail a').forEach(function (a) {
 })();
 
 /* ================= Counters ================= */
+/* ================= Hero numbers — live from the store =================
+   The hero mock is a miniature of the real product UI, so it reads the
+   same state the manager dashboard reads: today's bills, revenue,
+   occupied tables and the menu count. The HTML carries the seed-day
+   numbers as the no-JS fallback; with JS, every figure is recomputed
+   from the stored state, so a fresh browser shows the same numbers
+   here and in the dashboard. Runs before the counters below, so the
+   revenue counter animates to the live total, not the fallback. */
+(function heroNumbers() {
+  if (typeof loadState === 'undefined' || typeof billsOn === 'undefined') return;
+  var state = loadState();
+  var today = billsOn(state.bills, new Date());
+  var revenue = today.reduce(function (s, b) { return s + b.total; }, 0);
+  var occupied = state.tables.filter(function (t) { return tableStatus(state, t.id) === 'occupied'; }).length;
+
+  function shortName(name) { return String(name).replace(/\s*\(.*\)$/, ''); }
+  function linesSummary(lines) {
+    return lines.map(function (l) { return shortName(l.name) + ' ×' + l.qty; }).join(' · ');
+  }
+  function timeText(iso) {
+    return new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' });
+  }
+  function setText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  setText('mock-today', formatRs(revenue));
+  setText('mock-bills', String(today.length));
+  setText('mock-busy', occupied + ' of ' + state.tables.length);
+  setText('mock-dishes', String(state.menu.length));
+
+  var tablesEl = document.getElementById('mock-tables');
+  if (tablesEl) {
+    tablesEl.innerHTML = state.tables.map(function (t) {
+      var busy = tableStatus(state, t.id) === 'occupied';
+      var label = t.name.replace('Table ', 'T').replace('Family Hall ', 'Hall ');
+      return '<span class="mock-table' + (busy ? ' is-busy' : '') + '">' + label + ' · ' + (busy ? 'Busy' : 'Free') + '</span>';
+    }).join('');
+  }
+
+  var recent = today.slice().sort(function (a, b) { return new Date(b.closedAt) - new Date(a.closedAt); });
+  var billsEl = document.getElementById('mock-bills-list');
+  if (billsEl) {
+    billsEl.innerHTML = recent.slice(0, 3).map(function (b) {
+      return '<div><span>' + linesSummary(b.lines) + '</span><b>' + formatRs(b.total) + '</b></div>';
+    }).join('');
+  }
+
+  var revCount = document.querySelector('.float-revenue .count');
+  if (revCount) revCount.dataset.count = String(revenue);
+  setText('float-revenue-note', today.length + (today.length === 1 ? ' bill closed' : ' bills closed'));
+
+  var latest = recent[0];
+  if (latest) {
+    setText('float-order-when', latest.tableName + ' · ' + timeText(latest.closedAt));
+    setText('float-order-lines', linesSummary(latest.lines));
+    setText('float-order-bill', 'Bill ' + formatRs(latest.total) + ' — paid');
+  }
+})();
+
 (function counters() {
   var nums = document.querySelectorAll('.count');
   function run(node) {

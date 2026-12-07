@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { TAX_RATE, computeBill, orderSubtotal, lineTotal, popularItems, billsOn, formatRs,
   seedState, loadState, SEED_MENU, ticketFor, openTicket, setTicketStatus, clearTicket,
-  newOrderRef, onlineOrderTotal, priceOrderLines,
+  newOrderRef, onlineOrderTotal, priceOrderLines, tableStatus,
   revenueByDay, revenueByCategory, averageOrderValue,
   shiftMinutes, hasShiftConflict, shiftsOn, weekStartStr, staffWeekHours,
   SEED_INGREDIENTS, SEED_SUPPLIERS, ingredientById, supplierById,
@@ -475,4 +475,56 @@ test('guest Add buttons and active chips meet AA contrast too', () => {
   assert.ok(cssBlock(css, '.chip.is-on {').includes('background: var(--copper-dark)'),
     'active chip uses copper-dark, not copper');
   assert.ok(contrastRatio('#ffffff', '#93531f') >= 4.5, 'white on copper-dark passes AA');
+});
+
+/* The landing hero used to claim revenue, bills and busy tables that
+   the dashboard contradicted (Rs 0, 0 bills, 0 of 8 on a fresh
+   browser). The seed now closes a real day — 23 bills priced from
+   the menu with the app's own 5% tax — and the hero reads the same
+   state as the dashboard, so the two agree. */
+test('seed closes 23 real bills today, priced from the menu', () => {
+  const s = seedState();
+  const todays = billsOn(s.bills, new Date());
+  assert.equal(todays.length, 23);
+  assert.deepEqual(todays.map((b) => b.id), Array.from({ length: 23 }, (_, i) => i + 1));
+  const today = new Date().toDateString();
+  todays.forEach((b) => {
+    assert.equal(new Date(b.closedAt).toDateString(), today, 'bill ' + b.id + ' is not dated today');
+    assert.equal(b.total, computeBill(b.lines, b.discountPct).total, 'bill ' + b.id + ' total does not recompute');
+    b.lines.forEach((l) => {
+      const dish = s.menu.find((m) => m.name === l.name);
+      assert.ok(dish, 'bill ' + b.id + ' line is not a menu dish: ' + l.name);
+      assert.equal(l.price, dish.price, 'bill ' + b.id + ' line price is not the menu price');
+    });
+  });
+  const tables = new Set(todays.map((b) => b.tableName));
+  assert.ok(tables.size >= 6, 'closed bills cover only ' + tables.size + ' tables');
+});
+
+test('seed floor has six tables occupied, Table 4 and Family Hall A free', () => {
+  const s = seedState();
+  const busy = s.tables.filter((t) => tableStatus(s, t.id) === 'occupied');
+  assert.equal(busy.length, 6);
+  assert.equal(tableStatus(s, 't4'), 'free');
+  assert.equal(tableStatus(s, 't7'), 'free');
+  // Open orders are taken at the table, not yet sent to the kitchen.
+  assert.equal(ticketFor(s, 't1'), null);
+});
+
+test('landing fallback numbers match the seeded day and the hero reads the store', () => {
+  const s = seedState();
+  const todays = billsOn(s.bills, new Date());
+  const revenue = todays.reduce((sum, b) => sum + b.total, 0);
+  const html = repoFile('index.html');
+  assert.ok(html.includes('id="mock-today">' + formatRs(revenue) + '<'), 'hero Today does not match the seed revenue');
+  assert.ok(html.includes('data-count="' + revenue + '"'), 'revenue counter does not match the seed revenue');
+  assert.ok(html.includes('>23 bills closed<'), 'hero bill count is not 23');
+  assert.ok(html.includes('id="mock-busy">6 of 8<'), 'hero busy count is not 6 of 8');
+  assert.ok(html.indexOf('js/store.js') !== -1 && html.indexOf('js/store.js') < html.indexOf('js/landing.js'),
+    'landing does not load the store before its own script');
+  const landing = repoFile('js/landing.js');
+  assert.ok(landing.includes('loadState()'), 'landing does not read the store');
+  assert.ok(landing.includes('billsOn('), 'landing does not filter today\'s bills');
+  assert.ok(landing.includes('mock-today'), 'landing does not wire the hero Today stat');
+  assert.ok(landing.includes('float-revenue-note'), 'landing does not wire the revenue note');
 });
