@@ -1,5 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { TAX_RATE, computeBill, orderSubtotal, lineTotal, popularItems, billsOn, formatRs,
   seedState, loadState, SEED_MENU, ticketFor, openTicket, setTicketStatus, clearTicket,
   newOrderRef, onlineOrderTotal, priceOrderLines,
@@ -362,4 +364,115 @@ test('loadState backfills dish photos for returning visitors', () => {
   assert.equal(loaded.menu.find((m) => m.id === 'm1').photo, 'assets/dish-tikka.jpg');
   assert.equal(loaded.menu.find((m) => m.id === 'm4').photo, 'assets/dish-karahi.jpg');
   delete global.localStorage;
+});
+
+/* ---------- Guest-side icons & contrast (static source checks) ---------- */
+
+function repoFile(rel) {
+  return fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+}
+function cssBlock(css, selector) {
+  const i = css.indexOf(selector);
+  assert.notEqual(i, -1, selector + ' not found in stylesheet');
+  const open = css.indexOf('{', i);
+  const close = css.indexOf('}', open);
+  assert.ok(open !== -1 && close !== -1, selector + ' has no rule block');
+  return css.slice(open + 1, close);
+}
+function countOccurrences(haystack, needle) {
+  return haystack.split(needle).length - 1;
+}
+/* WCAG relative luminance and contrast ratio, for the AA checks below. */
+function luminance(hex) {
+  const c = hex.replace('#', '');
+  const rgb = [0, 2, 4].map((k) => parseInt(c.slice(k, k + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+function contrastRatio(a, b) {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+test('guest Add buttons carry a plus icon, not a bare + sign', () => {
+  const menuJs = repoFile('js/menu.js');
+  assert.ok(menuJs.includes('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'), 'plus icon path present');
+  assert.ok(menuJs.includes('data-add'), 'Add buttons still rendered');
+  assert.ok(!menuJs.includes('Add +</button>'), 'no text-only Add + button left');
+});
+
+test('every category filter carries its own icon', () => {
+  const menuJs = repoFile('js/menu.js');
+  ['All', 'Starters', 'Mains', 'Breads & Rice', 'Drinks', 'Desserts'].forEach((c) => {
+    assert.ok(menuJs.includes("'" + c + "': 'M"), 'icon path for ' + c);
+  });
+  assert.ok(menuJs.includes('<svg viewBox="0 0 24 24"'), 'chips render an svg');
+});
+
+test('send order button carries a send icon', () => {
+  const html = repoFile('menu.html');
+  const i = html.indexOf('id="place-order"');
+  assert.notEqual(i, -1, 'place-order button exists');
+  const btn = html.slice(i, html.indexOf('</button>', i));
+  assert.ok(btn.includes('<svg'), 'send button has an icon');
+  assert.ok(btn.includes('M2.01 21L23 12 2.01 3 2 10l15 2-15 2z'), 'send (paper plane) path');
+});
+
+test('sticky cart bar carries a cart icon', () => {
+  const html = repoFile('menu.html');
+  const i = html.indexOf('id="cart-bar"');
+  assert.notEqual(i, -1, 'cart bar exists');
+  const bar = html.slice(i, html.indexOf('</button>', i));
+  assert.ok(bar.includes('<svg'), 'cart bar has an icon');
+  assert.ok(bar.includes('M7 18c-1.1 0'), 'cart path');
+});
+
+test('feature cards carry icons (six of them)', () => {
+  const html = repoFile('index.html');
+  assert.equal(countOccurrences(html, 'class="feature-icon"'), 6);
+});
+
+test('how-it-works steps pair their number with an icon', () => {
+  const html = repoFile('index.html');
+  assert.equal(countOccurrences(html, 'class="step-icon"'), 3);
+  assert.equal(countOccurrences(html, 'class="step-no"'), 3);
+  assert.ok(html.includes('M3 5h18v3H3zM5 8h2v11H5zM17 8h2v11h-2z'), 'table icon on step 1');
+  assert.ok(html.includes('M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'), 'tick icon on step 3');
+});
+
+test('hero float cards use dark text on a solid light card', () => {
+  const css = repoFile('css/landing.css');
+  const card = cssBlock(css, '.float-card {');
+  assert.ok(card.includes('color: var(--ink)'), 'dark text colour set on the card');
+  assert.ok(card.includes('background: var(--surface)'), 'solid light background');
+  assert.ok(!card.includes('backdrop-filter'), 'no translucent backdrop-filter treatment');
+  assert.ok(!card.includes('rgba(255,255,255'), 'no translucent white background');
+  const strong = cssBlock(css, '.float-card strong {');
+  assert.ok(strong.includes('color: var(--ink)'), 'card headline explicitly dark');
+});
+
+test('primary buttons meet AA contrast: white on copper-dark', () => {
+  const landing = repoFile('css/landing.css');
+  const m = landing.match(/--copper-dark:\s*(#[0-9a-fA-F]{6})/);
+  assert.ok(m, 'copper-dark token defined');
+  const ratio = contrastRatio('#ffffff', m[1]);
+  assert.ok(ratio >= 4.5, 'white on ' + m[1] + ' is ' + ratio.toFixed(2) + ':1');
+  // The header "Book a table" button is a .btn-primary: an opaque pill, so
+  // its label contrast is the same in both nav states (transparent top bar
+  // and scrolled dark bar).
+  const btn = cssBlock(landing, '.btn-primary {');
+  assert.ok(btn.includes('background: var(--copper-dark)'), 'landing primary uses copper-dark');
+  assert.ok(btn.includes('color: #fff'), 'landing primary label is white');
+  const guest = repoFile('css/customer.css');
+  assert.ok(cssBlock(guest, '.btn-primary {').includes('background: var(--copper-dark)'),
+    'guest primary uses copper-dark too');
+});
+
+test('guest Add buttons and active chips meet AA contrast too', () => {
+  const css = repoFile('css/customer.css');
+  assert.ok(cssBlock(css, '.add-btn {').includes('background: var(--copper-dark)'),
+    'Add button uses copper-dark, not copper');
+  assert.ok(cssBlock(css, '.chip.is-on {').includes('background: var(--copper-dark)'),
+    'active chip uses copper-dark, not copper');
+  assert.ok(contrastRatio('#ffffff', '#93531f') >= 4.5, 'white on copper-dark passes AA');
 });

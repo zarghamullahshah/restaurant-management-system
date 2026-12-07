@@ -60,11 +60,23 @@ function initials(name) {
     .slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase();
 }
 
+/* Category icons: small filled pictograms in the staff-side icon style
+   (24x24, currentColor). Hand-built — no icon font, no emoji. */
+var CATEGORY_ICONS = {
+  'All': 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+  'Starters': 'M4 15a8 8 0 0 1 16 0zM11 5h2v2h-2zM2 15h20v2H2z',
+  'Mains': 'M3 9h18v2H3zM5 11h14v4a7 7 0 0 1-14 0v-4zM1 12h4v2H1zM19 12h4v2h-4z',
+  'Breads & Rice': 'M4 12a8 8 0 0 0 16 0zM9 2l1.2.6L7.4 13l-1.2-.6zM13 2l1.2.6L11.4 13l-1.2-.6z',
+  'Drinks': 'M6 4h12l-1.5 16h-9L6 4zM15 1l1.8.7-2.3 6.3-1.8-.7z',
+  'Desserts': 'M7 9a5 5 0 0 1 10 0 5 5 0 0 1-10 0zM7.5 13.5h9L12 22zM10.5 4a1.5 1.5 0 0 1 3 0 1.5 1.5 0 0 1-3 0z'
+};
+
 function renderChips() {
   var cats = ['All'].concat(CATEGORIES);
   document.getElementById('chips').innerHTML = cats.map(function (c) {
     return '<button class="chip' + (c === activeCategory ? ' is-on' : '') +
-      '" data-cat="' + c + '">' + c + '</button>';
+      '" data-cat="' + c + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+      CATEGORY_ICONS[c] + '"/></svg>' + c + '</button>';
   }).join('');
 }
 
@@ -80,7 +92,7 @@ function renderDishes() {
       : '<div class="ph"><div class="ph-fallback">' + initials(d.name) + '</div></div>';
     var q = cart[d.id] || 0;
     var ctl = q === 0
-      ? '<button class="add-btn" data-add="' + d.id + '">Add +</button>'
+      ? '<button class="add-btn" data-add="' + d.id + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Add</button>'
       : '<span class="qty-mini"><button data-dec="' + d.id + '" aria-label="One less">−</button><span>' + q + '</span><button data-inc="' + d.id + '" aria-label="One more">+</button></span>';
     return '<article class="dish-card" style="animation-delay:' + (i * 60) + 'ms">' + media +
       '<div class="dish-body"><span class="dish-cat">' + d.category + '</span><h3>' + d.name + '</h3>' +
