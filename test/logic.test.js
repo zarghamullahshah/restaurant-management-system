@@ -567,3 +567,27 @@ test('biryani is the seeded day\'s most-ordered dish', () => {
   assert.ok(repoFile('index.html').includes("the dashboard's most-ordered dish, most days"),
     'biryani line missing from the landing');
 });
+
+/* The login card printed every demo PIN, the landing loaded Three.js
+   from a CDN while promising "No internet needed", the menu steppers
+   were 26px tap targets, and the kitchen display had no h1. */
+test('login prints no PINs, three.js is vendored, steppers are 36px, chef has an h1', () => {
+  const login = repoFile('login.html');
+  assert.ok(!login.includes('Demo PINs'), 'login still prints the demo PINs');
+  ['1234', '2345', '3456'].forEach((pin) => {
+    assert.ok(!login.includes(pin), 'login still prints PIN ' + pin);
+  });
+  const landing = repoFile('index.html');
+  assert.ok(!landing.includes('unpkg.com'), 'landing still loads a script from unpkg');
+  assert.ok(landing.includes('"three": "./js/vendor/three.module.js"'), 'importmap does not point at the vendored three.js');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'js/vendor/three.module.js')), 'vendored three.module.js missing');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'js/vendor/environments/RoomEnvironment.js')), 'vendored RoomEnvironment.js missing');
+  const vendor = fs.readFileSync(path.join(__dirname, '..', 'js/vendor/three.module.js'), 'utf8');
+  assert.ok(vendor.includes('Three.js Authors'), 'vendored three.js does not look like three.js');
+  const css = repoFile('css/customer.css');
+  const qty = css.match(/\.qty-mini button \{[^}]*width: (\d+)px; height: (\d+)px;/);
+  assert.ok(qty && Number(qty[1]) >= 36 && Number(qty[2]) >= 36, 'menu steppers are not 36px or bigger');
+  const chef = repoFile('chef.html');
+  assert.equal((chef.match(/<h1/g) || []).length, 1, 'chef page should have exactly one h1');
+  assert.ok(chef.includes('<h1 class="kt-title">Kitchen Display</h1>'), 'chef h1 missing');
+});

@@ -23,9 +23,9 @@ the second it is placed.
 | Chef    | 2345 | `chef.html`    | Kitchen display: live tickets — new → preparing → ready            |
 | Waiter  | 3456 | `waiter.html`  | Floor system: tables, order-taking, ready alerts, mark served      |
 
-PINs are printed on the login page too — this is a front-end demo, and
-the lock exists to route each role to its workspace, not to secure a
-production system.
+PINs are listed in this README, not on the login page — this is a
+front-end demo, and the lock exists to route each role to its
+workspace, not to secure a production system.
 
 ## Project structure
 

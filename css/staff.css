@@ -106,7 +106,7 @@
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   background: var(--ink); color: #f3ead9; border-radius: 15px; padding: 16px 20px; margin-bottom: 18px;
 }
-.kitchen-top .kt-title { font-family: Georgia, serif; font-size: 21px; }
+.kitchen-top .kt-title { font-family: Georgia, serif; font-size: 21px; margin: 0; font-weight: 400; }
 .kitchen-top .kt-clock { font-family: Georgia, serif; font-size: 21px; color: #e0a05e; margin-left: auto; }
 .kitchen-top .staff-chip { margin-top: 0; }
 .kds-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; align-items: start; }

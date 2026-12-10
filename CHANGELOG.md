@@ -6,6 +6,15 @@ versions are dated while the project is pre-1.0.
 
 ## [Unreleased]
 
+- Login prints no PINs, Three.js is vendored, steppers are tappable
+  (2026-12-09): the login card printed every demo PIN — they live
+  in the README now, not on the screen. The landing loaded Three.js
+  from unpkg while a feature card promised "No internet needed";
+  three.module.js and RoomEnvironment.js are vendored under
+  js/vendor/ and the importmap points at them, so the page loads
+  with the network blocked. Menu quantity steppers grew from 26px
+  to 36px tap targets, and the kitchen display finally has an h1.
+
 ### Fixed
 - No more invented testimonials (2026-12-07): the landing carried three named "owners" with monogram avatars and a five-star "Trusted on real floors in Lahore, Karachi & Islamabad" line — none of it verifiable. The hero trust row is gone; the three quotes stay, now labelled as samples shipped with the demo. Every footer now carries the address (Main Boulevard, Gulberg, Lahore), a tel: link (0321-5550100) and the hours (daily 12:00–23:00), so the booking page's "call us" finally names a number. The biryani line stays: Chicken Biryani leads the seeded day's orders at 17 servings, so "the dashboard's most-ordered dish" is now a checkable fact, pinned by a test.
 - Landing hero numbers are honest now (2026-12-07): the hero claimed Rs 18,450, 23 bills and 6 of 8 tables busy while a fresh browser's manager dashboard showed Rs 0, 0 bills and 0 of 8. The seed now closes a real day — 23 bills priced from the menu with the app's own 5% tax (Rs 27,126) — with open orders on six tables, and the hero reads the same state as the dashboard, so both agree on a fresh load. Tests 51/51.
